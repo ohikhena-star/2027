@@ -1,0 +1,36 @@
+@import '@fontsource-variable/geist';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-main: #ffffff;
+  --bg-subtle: #f7f7f7;
+  --text-primary: #111111;
+  --text-secondary: #737373;
+  --text-muted: #bdbdbd;
+  --border-primary: #e5e5e5;
+  --button-primary-bg: #111111;
+  --button-primary-text: #ffffff;
+}
+
+@layer base {
+  html {
+    font-family: 'Geist Variable', 'Geist', system-ui, -apple-system, sans-serif;
+    color: var(--text-primary);
+    background-color: var(--bg-main);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+  }
+
+  * {
+    border-color: var(--border-primary);
+  }
+}
