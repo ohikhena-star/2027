@@ -421,7 +421,9 @@ export const supabaseDataAdapter: DataAdapter = {
       options: { data: { display_name: displayName.trim() } },
     });
     if (error) throw error;
-    if (!data.user) throw new Error('Account created; please verify your email to continue.');
+    if (!data.user || !data.session) {
+      throw new Error('Account created! Please check your email to confirm your account, then sign in.');
+    }
 
     await client.from('profiles').upsert({
       id: data.user.id,
