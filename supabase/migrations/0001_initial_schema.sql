@@ -5,12 +5,15 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
 -- Shared updated_at trigger function
 CREATE OR REPLACE FUNCTION public.set_updated_at()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
 BEGIN
   NEW.updated_at = NOW();
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 -- 1. Profiles (1:1 with auth.users)
 CREATE TABLE IF NOT EXISTS public.profiles (
@@ -345,12 +348,16 @@ ALTER TABLE public.monthly_reviews ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notification_preferences ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
 
--- Policies: profiles uses id = auth.uid(); notification_preferences uses user_id = auth.uid()
+-- Policies: profiles uses id = (select auth.uid()); notification_preferences uses user_id = (select auth.uid())
 CREATE POLICY "Users manage own profile" ON public.profiles
-  FOR ALL USING (auth.uid() = id) WITH CHECK (auth.uid() = id);
+  FOR ALL TO authenticated
+  USING ((select auth.uid()) = id)
+  WITH CHECK ((select auth.uid()) = id);
 
 CREATE POLICY "Users manage own notification preferences" ON public.notification_preferences
-  FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+  FOR ALL TO authenticated
+  USING ((select auth.uid()) = user_id)
+  WITH CHECK ((select auth.uid()) = user_id);
 
 DO $$
 DECLARE
@@ -364,7 +371,7 @@ BEGIN
   ]
   LOOP
     EXECUTE format(
-      'CREATE POLICY "Users manage own rows" ON public.%I FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);',
+      'CREATE POLICY "Users manage own rows" ON public.%I FOR ALL TO authenticated USING ((select auth.uid()) = user_id) WITH CHECK ((select auth.uid()) = user_id);',
       tbl
     );
   END LOOP;
@@ -392,7 +399,11 @@ END $$;
 
 -- Auto-create profile and notification_preferences on new Supabase Auth user
 CREATE OR REPLACE FUNCTION public.handle_new_user()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
 BEGIN
   INSERT INTO public.profiles (id, email, display_name)
   VALUES (
@@ -408,7 +419,7 @@ BEGIN
 
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
 
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created
